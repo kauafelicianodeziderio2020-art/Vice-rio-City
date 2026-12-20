@@ -1,0 +1,796 @@
+import type { DistrictZone, InspectableLandmark } from '../core/types';
+import { CITY_NORTH_EDGE, ESCADARIA } from './CityLayout';
+
+export const DEFAULT_DISTRICT: DistrictZone = {
+  id: 'copabacana-orla',
+  name: 'Praia de Copabacana',
+  subtitle: 'Orla Sul · Vice Rio City',
+  minX: -280,
+  maxX: 280,
+  minZ: 2,
+  maxZ: 280,
+};
+
+/** Major discoverable districts tracked on the World Map discovery counter. */
+export const MAJOR_DISTRICT_IDS: readonly string[] = [
+  'copabacana-calcadao',
+  'zona-portuaria',
+  'polo-industrial',
+  'camelodromo-zap',
+  'centro-praca',
+  'vila-ipes',
+  'jardim-carioca',
+  'leme-boletos',
+  'distrito-automotivo',
+  'suburbio-laje',
+  'santa-gambiarra',
+  'morro-mirante',
+  // Niterói do Pix (8 new major districts -> 20 total)
+  'niteroi-orla',
+  'niteroi-fintech',
+  'niteroi-arena',
+  'niteroi-parque',
+  'niteroi-jardim-boteco',
+  'niteroi-refinaria',
+  'niteroi-autodromo',
+  'niteroi-vila-tech',
+  // Phase 6 Mega World Regions (13 new major districts -> 33 total)
+  'barra-esperanca',
+  'jacare-velho',
+  'alto-da-cruz',
+  'serra-do-boleto',
+  'vale-da-roca',
+  'usina-norte',
+  'porto-velho',
+  'gamboa',
+  'lapa-santa-teresa',
+  'aeroporto-internacional',
+  'vila-do-povo',
+  'praia-do-povo',
+  'ilha-do-sol',
+  // GTA-Scale outer expansion (4 new major districts -> 37 total)
+  'cabo-do-oeste',
+  'pico-neblina',
+  'marina-do-sol',
+  'ponta-pescadores',
+];
+
+/**
+ * Ordered from most specific (streets, stairs, pier, plazas) to broader blocks
+ * so `getDistrictAt` always returns the most informative neighborhood label.
+ */
+export const DISTRICT_ZONES: readonly DistrictZone[] = [
+  // ---- Phase 6: Mega World Outer Regions (checked before broad defaults) ----
+  { id: 'hotel-fantasma', name: 'Hotel Fantasma da Serra', subtitle: 'Área Abandonada · Serra do Boleto', minX: -120, maxX: 40, minZ: -580, maxZ: -440 },
+  { id: 'barra-esperanca', name: 'Barra da Esperança', subtitle: 'Lagoa, Condomínios & Orla Oeste', minX: -760, maxX: -245, minZ: -130, maxZ: 220 },
+  { id: 'jacare-velho', name: 'Jacaré Velho', subtitle: 'Canais, Oficinas & Subúrbio Oeste', minX: -860, maxX: -245, minZ: -440, maxZ: -130 },
+  { id: 'alto-da-cruz', name: 'Alto da Cruz', subtitle: 'Comunidade da Encosta & Rádio Pirata', minX: -840, maxX: -245, minZ: -760, maxZ: -440 },
+  { id: 'vale-da-roca', name: 'Vale da Roça · Vila do Sapo', subtitle: 'Sítios, Fazendas & Estradas de Terra', minX: -560, maxX: 420, minZ: -900, maxZ: -640 },
+  { id: 'usina-norte', name: 'Usina Desativada do Norte', subtitle: 'Complexo Industrial Abandonado', minX: 220, maxX: 520, minZ: -640, maxZ: -380 },
+  { id: 'serra-do-boleto', name: 'Serra do Boleto', subtitle: 'Rodovia Sinuosa, Viaduto & Floresta', minX: -245, maxX: 220, minZ: -640, maxZ: -280 },
+  { id: 'porto-velho', name: 'Porto Velho', subtitle: 'Docas do Norte · São Carioca', minX: 386, maxX: 760, minZ: -380, maxZ: -195 },
+  { id: 'gamboa', name: 'Gamboa', subtitle: 'Galpões, Carga & Pátio Ferroviário', minX: 760, maxX: 1060, minZ: -380, maxZ: -150 },
+  { id: 'lapa-santa-teresa', name: 'Lapa & Santa Teresa', subtitle: 'Arcos Coloniais & Bonde da Encosta', minX: 760, maxX: 1080, minZ: -150, maxZ: 140 },
+  { id: 'aeroporto-internacional', name: 'Aeroporto Internacional', subtitle: 'Pista 09/27, Hangares & Torre', minX: 1080, maxX: 1610, minZ: -330, maxZ: 120 },
+  { id: 'vila-do-povo', name: 'Vila do Povo', subtitle: 'Comunidade Leste & Praça da Resistência', minX: 1040, maxX: 1480, minZ: 120, maxZ: 420 },
+  { id: 'praia-do-povo', name: 'Praia do Povo', subtitle: 'Enseada Larga, Quiosques & Barcos', minX: 430, maxX: 1040, minZ: 120, maxZ: 420 },
+  { id: 'ilha-do-sol', name: 'Ilha do Sol', subtitle: 'Farol, Ponte Costeira & Enseada Secreta', minX: 1180, maxX: 1620, minZ: 460, maxZ: 840 },
+  { id: 'cabo-do-oeste', name: 'Cabo do Oeste & Praia Brava', subtitle: 'Falésias, Farol Oeste & Enseada do Surfe', minX: -1380, maxX: -840, minZ: -320, maxZ: 340 },
+  { id: 'pico-neblina', name: 'Pico Neblina & Represa', subtitle: 'Serra Alpina, Mirante & Barragem Norte', minX: -620, maxX: 440, minZ: -1280, maxZ: -900 },
+  { id: 'marina-do-sol', name: 'Marina do Sol', subtitle: 'Píeres de Iates, Resort & Costa Leste', minX: 1610, maxX: 2240, minZ: -400, maxZ: 420 },
+  { id: 'ponta-pescadores', name: 'Ponta dos Pescadores', subtitle: 'Vila Caiçara, Trapiches & Enseada Sul', minX: 560, maxX: 1090, minZ: 460, maxZ: 880 },
+  // ---- Baía de Guanabarata & Bridges ----
+  {
+    id: 'ponte-boleto-longo',
+    name: 'Ponte do Boleto Longo',
+    subtitle: 'Ligação Vice Rio ↔ Niterói do Pix',
+    minX: 186,
+    maxX: 396,
+    minZ: -12,
+    maxZ: 4,
+  },
+  {
+    id: 'via-expressa-baia',
+    name: 'Via Expressa da Baía',
+    subtitle: 'Ligação Norte · Sem Pedágio',
+    minX: 186,
+    maxX: 396,
+    minZ: -135,
+    maxZ: -121,
+  },
+  {
+    id: 'baia-guanabarata',
+    name: 'Baía de Guanabarata',
+    subtitle: 'Travessia Marítima',
+    minX: 194,
+    maxX: 386,
+    minZ: -200,
+    maxZ: 120,
+  },
+  // ---- Niterói do Pix (East City) ----
+  {
+    id: 'niteroi-orla',
+    name: 'Orla Icaraí Fake',
+    subtitle: 'Calçadão Modernista · Niterói do Pix',
+    minX: 386,
+    maxX: 602,
+    minZ: -10,
+    maxZ: 80,
+  },
+  {
+    id: 'niteroi-fintech',
+    name: 'Vale do Pix',
+    subtitle: 'Torres de Vidro & Coworkings',
+    minX: 386,
+    maxX: 529,
+    minZ: -95,
+    maxZ: -10,
+  },
+  {
+    id: 'niteroi-arena',
+    name: 'Arena do Vôlei Furado',
+    subtitle: 'Esplanada & Estádio Futurista',
+    minX: 529,
+    maxX: 607,
+    minZ: -47,
+    maxZ: -10,
+  },
+  {
+    id: 'niteroi-parque',
+    name: 'Parque da Laje Verde',
+    subtitle: 'Lagoa, Trilhas & Lazer',
+    minX: 529,
+    maxX: 607,
+    minZ: -148,
+    maxZ: -47,
+  },
+  {
+    id: 'niteroi-jardim-boteco',
+    name: 'Jardim Boteco',
+    subtitle: 'Bares, Marina & Residências',
+    minX: 607,
+    maxX: 675,
+    minZ: -95,
+    maxZ: 80,
+  },
+  {
+    id: 'niteroi-refinaria',
+    name: 'Polo Petroquímico Pix',
+    subtitle: 'Tanques, Fábricas & Carga Pesada',
+    minX: 607,
+    maxX: 675,
+    minZ: -165,
+    maxZ: -95,
+  },
+  {
+    id: 'niteroi-autodromo',
+    name: 'Autódromo Improvisado',
+    subtitle: 'Pista, Boxes & Arquibancada',
+    minX: 675,
+    maxX: 820,
+    minZ: -195,
+    maxZ: 80,
+  },
+  {
+    id: 'niteroi-vila-tech',
+    name: 'Vila dos Estagiários',
+    subtitle: 'Garagem & Bairro Tecnológico',
+    minX: 386,
+    maxX: 529,
+    minZ: -195,
+    maxZ: -95,
+  },
+  // ---- Vice Rio City (West City) ----
+  {
+    id: 'cais-porto',
+    name: 'Píer da Guanabara',
+    subtitle: 'Zona Portuária · Cais Oeste',
+    minX: -145,
+    maxX: -124,
+    minZ: 2,
+    maxZ: 40,
+  },
+  // ---- Phase 5: Organic Eastern/Southern Half-Island Landmarks ----
+  {
+    id: 'cristo-esperanca',
+    name: 'Cristo da Esperança',
+    subtitle: 'Corcovado · Mirante de Vice Rio',
+    minX: 4,
+    maxX: 112,
+    minZ: -275,
+    maxZ: -178,
+  },
+  {
+    id: 'estadio-maracana',
+    name: 'Estádio Maracanã',
+    subtitle: 'Esplanada & Campo Oficial · Zona Norte',
+    minX: -195,
+    maxX: -58,
+    minZ: -265,
+    maxZ: -148,
+  },
+  {
+    id: 'macico-tijuca',
+    name: 'Maciço da Tijuca',
+    subtitle: 'Floresta Urbana · Divisa Oeste',
+    minX: -270,
+    maxX: -165,
+    minZ: -265,
+    maxZ: -148,
+  },
+  {
+    id: 'ponta-lebrao',
+    name: 'Ponta do Lebrão',
+    subtitle: 'Orla de Luxo · Zona Sul',
+    minX: -80,
+    maxX: 35,
+    minZ: 88,
+    maxZ: 156,
+  },
+  {
+    id: 'praia-ipanemao',
+    name: 'Praia de Ipanemão',
+    subtitle: 'Enseada & Arpoador · Zona Sul',
+    minX: -48,
+    maxX: 72,
+    minZ: 44,
+    maxZ: 90,
+  },
+  {
+    id: 'leme-boletos',
+    name: 'Leme dos Boletos',
+    subtitle: 'Praia Leste & Estacionamento',
+    minX: 129,
+    maxX: 280,
+    minZ: -81,
+    maxZ: 280,
+  },
+  {
+    id: 'copabacana-areia',
+    name: 'Praia de Copabacana',
+    subtitle: 'Areia & Posto 6¾',
+    minX: -280,
+    maxX: 129,
+    minZ: 10.4,
+    maxZ: 280,
+  },
+  {
+    id: 'copabacana-calcadao',
+    name: 'Calçadão de Copabacana',
+    subtitle: 'Orla, Ciclovia & Quiosques',
+    minX: -280,
+    maxX: 129,
+    minZ: 2,
+    maxZ: 10.4,
+  },
+  {
+    id: 'av-atlantida',
+    name: 'Avenida Atlântida',
+    subtitle: 'Corredor Principal da Orla',
+    minX: -280,
+    maxX: 280,
+    minZ: -10.2,
+    maxZ: 2,
+  },
+  {
+    id: 'av-central',
+    name: 'Av. Getúlio Bargas',
+    subtitle: 'Eixo Comercial Central',
+    minX: -280,
+    maxX: 280,
+    minZ: -50.2,
+    maxZ: -39.8,
+  },
+  {
+    id: 'rua-mirante',
+    name: 'Rua do Mirante',
+    subtitle: 'Eixo Norte do Centro',
+    minX: -280,
+    maxX: 280,
+    minZ: -91.5,
+    maxZ: -80.8,
+  },
+  {
+    id: 'av-gambiarra',
+    name: 'Av. Presidente Gambiarra',
+    subtitle: 'Perimetral Norte · Industrial',
+    minX: -280,
+    maxX: 280,
+    minZ: CITY_NORTH_EDGE,
+    maxZ: -122.8,
+  },
+  {
+    id: 'escadaria-wifi',
+    name: 'Escadaria do Wi-Fi',
+    subtitle: 'Acesso ao Mirante · Morro',
+    minX: -7,
+    maxX: 7,
+    minZ: ESCADARIA.endZ,
+    maxZ: CITY_NORTH_EDGE,
+  },
+  {
+    id: 'morro-mirante',
+    name: 'Morro do Wi-Fi Fraco',
+    subtitle: 'Mirante do 1 Tracinho',
+    minX: -280,
+    maxX: 280,
+    minZ: -280,
+    maxZ: CITY_NORTH_EDGE,
+  },
+  {
+    id: 'polo-industrial',
+    name: 'Polo Industrial do Cimento',
+    subtitle: 'Fábricas, Silos & Pátio Oeste',
+    minX: -280,
+    maxX: -124,
+    minZ: -122.8,
+    maxZ: -10.2,
+  },
+  {
+    id: 'distrito-automotivo',
+    name: 'Distrito Automotivo',
+    subtitle: 'Garagem do Chinelão & Oficinas',
+    minX: -124,
+    maxX: -55,
+    minZ: -122.8,
+    maxZ: -91.5,
+  },
+  {
+    id: 'suburbio-laje',
+    name: 'Subúrbio da Laje',
+    subtitle: 'Comunidade da Antena & Becos',
+    minX: -55,
+    maxX: 55,
+    minZ: -122.8,
+    maxZ: -91.5,
+  },
+  {
+    id: 'santa-gambiarra',
+    name: 'Santa Gambiarra',
+    subtitle: 'Sobrados, Encostas & Mirantes',
+    minX: 55,
+    maxX: 280,
+    minZ: -122.8,
+    maxZ: -81,
+  },
+  {
+    id: 'rua-do-boleto',
+    name: 'Rua do Boleto',
+    subtitle: 'Travessa Norte-Sul',
+    minX: -4.4,
+    maxX: 4.4,
+    minZ: -80.8,
+    maxZ: -10.2,
+  },
+  {
+    id: 'zona-portuaria',
+    name: 'Zona Portuária',
+    subtitle: 'Galpões, Contêineres & Oficinas',
+    minX: -124,
+    maxX: -55,
+    minZ: -80.8,
+    maxZ: -10.2,
+  },
+  {
+    id: 'camelodromo-zap',
+    name: 'Camelódromo do Zap',
+    subtitle: 'Comércio Popular & Barracas',
+    minX: -55,
+    maxX: -4.4,
+    minZ: -80.8,
+    maxZ: -50.2,
+  },
+  {
+    id: 'centro-praca',
+    name: 'Centro · Largo da Garapa',
+    subtitle: 'Praça, Torres & Cine Gambiarra',
+    minX: 4.4,
+    maxX: 55,
+    minZ: -80.8,
+    maxZ: -50.2,
+  },
+  {
+    id: 'vila-ipes',
+    name: 'Vila dos Ipês',
+    subtitle: 'Sobrados Históricos & Residências',
+    minX: 55,
+    maxX: 129,
+    minZ: -39.8,
+    maxZ: -10.2,
+  },
+  {
+    id: 'jardim-carioca',
+    name: 'Jardim Carioca',
+    subtitle: 'Bairro Residencial & Quadra',
+    minX: 55,
+    maxX: 129,
+    minZ: -80.8,
+    maxZ: -50.2,
+  },
+  {
+    id: 'quadra-comercial',
+    name: 'Copabacana',
+    subtitle: 'Comércio & Residências',
+    minX: -55,
+    maxX: 55,
+    minZ: -39.8,
+    maxZ: -10.2,
+  },
+];
+
+export function getDistrictAt(x: number, z: number): DistrictZone {
+  for (let i = 0; i < DISTRICT_ZONES.length; i++) {
+    const zone = DISTRICT_ZONES[i];
+    if (x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ) {
+      return zone;
+    }
+  }
+  return DEFAULT_DISTRICT;
+}
+
+export const INSPECTABLE_LANDMARKS: readonly InspectableLandmark[] = [
+  // Phase 1 & 2 landmarks preserved verbatim
+  {
+    id: 'orelhao-orla',
+    label: 'Atender orelhão',
+    title: 'Orelhão da Orla',
+    message:
+      'Você tira o gancho do ouvido. Silêncio... depois uma gravação: "Seus créditos expiraram em 2011. Boa sorte, campeão."',
+    x: 4.4,
+    z: 5.8,
+    radius: 3.1,
+  },
+  {
+    id: 'quiosque-coco',
+    label: 'Ver tabela do quiosque',
+    title: 'Quiosque Água de Coco',
+    message:
+      'Coco gelado: R$ 28 (se pedir com sotaque, R$ 42). Aceitamos Pix, sorriso amarelo e milhas vencidas.',
+    x: 26.0,
+    z: 10.6,
+    radius: 3.6,
+  },
+  {
+    id: 'banca-fofoca',
+    label: 'Ler manchete do dia',
+    title: 'Banca do Fofoca',
+    message:
+      'Manchete de Vice Rio City: "Suspeito foge da PMVR usando carro com escada no teto e ultrapassa até a linha de ônibus."',
+    x: 8.6,
+    z: -11.4,
+    radius: 3.1,
+  },
+  {
+    id: 'boteco-ze-boleto',
+    label: 'Ler lousa do boteco',
+    title: 'Boteco do Zé Boleto',
+    message:
+      'Promoção: Litrinho trincando R$ 18 · Coxinha de vento R$ 9 · Agora com porta aberta pra quem quiser entrar e tomar um café.',
+    x: 19.5,
+    z: -14.2,
+    radius: 3.0,
+  },
+  {
+    id: 'posto-ouro-liquido',
+    label: 'Conferir preço da gasolina',
+    title: 'Posto Ouro Líquido',
+    message:
+      'Gasolina Comum: R$ 9,99¾ · Etanol: R$ 6,89 · Dica: aperte F perto de qualquer veículo pra testar a direção na cidade!',
+    x: -8.6,
+    z: -13.6,
+    radius: 3.4,
+  },
+  {
+    id: 'obras-morro',
+    label: 'Ler placa da escadaria',
+    title: 'Escadaria do Wi-Fi',
+    message:
+      'Prefeitura de Vice Rio City: acesso ao Mirante do 1 Tracinho ampliado após a nova Avenida Presidente Gambiarra!',
+    x: 5.2,
+    z: CITY_NORTH_EDGE - 1.4,
+    radius: 3.6,
+  },
+  {
+    id: 'mirante-tracinho',
+    label: 'Admirar o mirante',
+    title: 'Mirante do 1 Tracinho',
+    message:
+      'Lá do alto dá pra avistar do Polo Industrial do Cimento até o Leme dos Boletos. O sinal do celular? Ainda um tracinho.',
+    x: 0,
+    z: -156.5,
+    radius: 4.0,
+  },
+  {
+    id: 'bar-da-laje',
+    label: 'Ver cardápio da laje',
+    title: 'Bar da Laje',
+    message:
+      'Mate com limão: R$ 8 · Pastel de queijo: R$ 10 · Senha do Wi-Fi: "pergunte-ao-garcom-depois-de-pagar".',
+    x: -11.5,
+    z: -154.0,
+    radius: 3.5,
+  },
+  {
+    id: 'fonte-largo',
+    label: 'Observar a fonte',
+    title: 'Fonte do Largo da Garapa',
+    message:
+      'Ponto de encontro clássico do Centro. Diz a lenda que jogar 50 centavos garante fuga limpa da PMVR.',
+    x: 30.0,
+    z: -62.5,
+    radius: 4.0,
+  },
+  {
+    id: 'cine-gambiarra',
+    label: 'Ver cartaz do cinema',
+    title: 'Cine Gambiarra',
+    message:
+      'Em cartaz hoje: "Velozes & Sem Semáforo 9" (17h) e "O Retorno do Boleto Vencido" (20h).',
+    x: 10.5,
+    z: -52.5,
+    radius: 3.4,
+  },
+  {
+    id: 'camelodromo-zap',
+    label: 'Espiar as barracas',
+    title: 'Camelódromo do Zap',
+    message:
+      'Cabo turbo de 3 metros, ventilador USB e película blindada "à prova de boleto".',
+    x: -29.0,
+    z: -54.0,
+    radius: 3.8,
+  },
+  {
+    id: 'cais-pier',
+    label: 'Olhar o barco no píer',
+    title: 'Píer da Guanabara',
+    message:
+      'O barco "Sardinha Express" balança calmo na maré. Bom lugar pra esconder o carro da polícia.',
+    x: -134.0,
+    z: 24.0,
+    radius: 3.8,
+  },
+  {
+    id: 'quadra-jardim',
+    label: 'Ver placar da quadra',
+    title: 'Quadra do Jardim Carioca',
+    message:
+      'Pelada das 18h: Quem Faz Toma × Unidos do Chinelão. Quem isolar a bola na Avenida Presidente Pix vai buscar.',
+    x: 82.0,
+    z: -57.0,
+    radius: 3.8,
+  },
+  // New Phase 3 expanded district landmarks
+  {
+    id: 'polo-cimento',
+    label: 'Ler placa da fábrica',
+    title: 'Cimentos Paciência S/A',
+    message:
+      'Produzindo tijolo, laje e poeira premium desde 1978. Use capacete ou boné de aba curva pra entrar.',
+    x: -152.0,
+    z: -16.5,
+    radius: 4.0,
+  },
+  {
+    id: 'leme-estacionamento',
+    label: 'Ler placa do estacionamento',
+    title: 'Estacionamento da Orla Leste',
+    message:
+      'Rotativo: R$ 25 a hora. Não nos responsabilizamos por motos voadoras, esportivos roubados ou gaivotas audaciosas.',
+    x: 152.0,
+    z: -13.0,
+    radius: 4.0,
+  },
+  {
+    id: 'suburbio-antena',
+    label: 'Ler aviso da associação',
+    title: 'Comunidade da Antena',
+    message:
+      'Aviso dos moradores: a antena pirata voltou a pegar canal de novela turca e sinal fraco da rádio do bairro.',
+    x: -24.0,
+    z: -95.0,
+    radius: 3.8,
+  },
+  // ---- Phase 4: Niterói do Pix & Bridges Landmarks ----
+  {
+    id: 'ponte-pedagio',
+    label: 'Ler placa do pedágio',
+    title: 'Pedágio Emocional',
+    message:
+      'Tarifa de travessia Vice Rio ↔ Niterói do Pix: R$ 0,00. Aceitamos boleto vencido apenas para efeitos psicológicos.',
+    x: 204.0,
+    z: -10.8,
+    radius: 4.4,
+  },
+  {
+    id: 'posto-pix-turbo',
+    label: 'Conferir bomba Pix',
+    title: 'Posto Pix Turbo',
+    message:
+      'Gasolina Aditivada "Modo Avião": R$ 8,49 · Lavagem grátis pra quem provar que veio fugindo de semáforo.',
+    x: 432.0,
+    z: -21.5,
+    radius: 4.2,
+  },
+  {
+    id: 'coworking-pix-placa',
+    label: 'Ler manifesto do coworking',
+    title: 'Coworking do Pix',
+    message:
+      'Café coado em startup, reunião de 2h que podia ser um áudio de 7 segundos e porta aberta pra entrar!',
+    x: 500.0,
+    z: -57.5,
+    radius: 3.8,
+  },
+  {
+    id: 'arena-volei',
+    label: 'Ver programação da arena',
+    title: 'Arena do Vôlei Furado',
+    message:
+      'Hoje 19h: Final do Torneio de Futevôlei Corporativo · Estacionamento rotativo de patinetes.',
+    x: 568.0,
+    z: -13.5,
+    radius: 4.8,
+  },
+  {
+    id: 'parque-laje',
+    label: 'Ler placa do parque',
+    title: 'Parque da Laje Verde',
+    message:
+      'Lagoa artificial certificada pela Prefeitura de Niterói do Pix. Proibido pescar Wi-Fi ou nadar com carro.',
+    x: 568.0,
+    z: -59.5,
+    radius: 4.5,
+  },
+  {
+    id: 'polo-petroquimico',
+    label: 'Ler aviso de segurança',
+    title: 'Refinaria Pix Energia',
+    message:
+      'Recorde da unidade: 3 dias sem ninguém apertar o botão vermelho achando que era o café.',
+    x: 636.0,
+    z: -107.5,
+    radius: 4.6,
+  },
+  {
+    id: 'autodromo-box',
+    label: 'Ler tabela de tempos',
+    title: 'Autódromo Improvisado',
+    message:
+      'Volta mais rápida registrada: Uno com escada (0:41.2). Esportivos seguem inconformados.',
+    x: 708.0,
+    z: -14.0,
+    radius: 4.8,
+  },
+  {
+    id: 'mirante-niteroi',
+    label: 'Observar a baía',
+    title: 'Mirante de Icaraí Fake',
+    message:
+      'Daqui dá pra ver Vice Rio City inteirinha do outro lado da Ponte do Boleto Longo.',
+    x: 416.0,
+    z: 6.2,
+    radius: 4.0,
+  },
+  // ---- Phase 5: Organic Half-Island Landmarks ----
+  {
+    id: 'cristo-placa',
+    label: 'Contemplar o Cristo da Esperança',
+    title: 'Cristo da Esperança',
+    message:
+      'De braços abertos sobre a baía inteira: Copacabana do Sul, Ipanemão, Lebrão, Maracanã e as duas pontes para São Carioca.',
+    x: 52.0,
+    z: -210.0,
+    radius: 6.0,
+  },
+  {
+    id: 'maracana-placa',
+    label: 'Ler placa do Maracanã',
+    title: 'Estádio Maracanã',
+    message:
+      'Templo do futebol carioca em escala real. Hoje tem clássico beneficente: Amigos do Pix × Seleção do Boleto.',
+    x: -128.0,
+    z: -158.0,
+    radius: 6.0,
+  },
+  {
+    id: 'ipanemao-quiosque',
+    label: 'Ver pôr do sol em Ipanemão',
+    title: 'Praia de Ipanemão',
+    message:
+      'Aplaudir o pôr do sol no Arpoador é grátis, mas a água de coco continua no preço de aeroporto.',
+    x: 16.0,
+    z: 74.0,
+    radius: 5.0,
+  },
+  {
+    id: 'lebrao-ponta',
+    label: 'Admirar a Ponta do Lebrão',
+    title: 'Ponta do Lebrão',
+    message:
+      'Bairro mais valorizado da Zona Sul. A Cobertura Lebrão tá disponível para compra logo ali atrás!',
+    x: -18.0,
+    z: 118.0,
+    radius: 5.0,
+  },
+  // ---- Phase 6: Mega World Landmarks ----
+  {
+    id: 'lm-barra-lagoa',
+    label: 'Ver placa da Lagoa da Barra',
+    title: 'Barra da Esperança',
+    message: 'Condomínios de vidro, lagoa espelhada e trânsito de sexta-feira às 18h até em domingo de chuva.',
+    x: -560.0,
+    z: -26.0,
+    radius: 6.0,
+  },
+  {
+    id: 'lm-hotel-fantasma',
+    label: 'Ler placa do hotel abandonado',
+    title: 'Hotel Fantasma da Serra',
+    message: 'Inaugurado em 1982, abandonado em 1984. Dizem que o Grupo Atlântico guarda caixas de documentos no subsolo.',
+    x: -40.0,
+    z: -482.0,
+    radius: 6.5,
+  },
+  {
+    id: 'lm-vila-do-sapo',
+    label: 'Ler placa da Vila do Sapo',
+    title: 'Vila do Sapo · Vale da Roça',
+    message: 'População: 340 moradores, 2 tratores, 1 igreja e um posto com o melhor pão de queijo da serra.',
+    x: -128.0,
+    z: -746.0,
+    radius: 6.5,
+  },
+  {
+    id: 'lm-usina-norte',
+    label: 'Ler aviso da Usina Desativada',
+    title: 'Usina Desativada do Norte',
+    message: 'Acesso proibido desde 2008. Estranhamente, o medidor de energia continua girando rápido toda madrugada.',
+    x: 370.0,
+    z: -482.0,
+    radius: 6.5,
+  },
+  {
+    id: 'lm-arcos-lapa',
+    label: 'Admirar os Arcos da Lapa',
+    title: 'Arcos da Lapa',
+    message: 'Cartão-postal histórico de São Carioca. Lá em cima passa o bonde rumo às ladeiras de Santa Teresa.',
+    x: 865.0,
+    z: -42.0,
+    radius: 6.5,
+  },
+  {
+    id: 'lm-aeroporto',
+    label: 'Ver painel de embarque',
+    title: 'Aeroporto Internacional de Vice Rio',
+    message: 'Pista 09/27 em operação: voos diários para qualquer lugar longe dos seus boletos.',
+    x: 1200.0,
+    z: -182.0,
+    radius: 7.0,
+  },
+  {
+    id: 'lm-farol-sol',
+    label: 'Observar o Farol da Ilha do Sol',
+    title: 'Farol da Ilha do Sol',
+    message: 'O extremo leste do mapa. Vento forte, mar aberto e a vista mais limpa de Vice Rio inteira.',
+    x: 1465.0,
+    z: 672.0,
+    radius: 6.5,
+  },
+];
+
+export function findNearestLandmark(x: number, z: number): InspectableLandmark | null {
+  let best: InspectableLandmark | null = null;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < INSPECTABLE_LANDMARKS.length; i++) {
+    const lm = INSPECTABLE_LANDMARKS[i];
+    const dx = x - lm.x;
+    const dz = z - lm.z;
+    const dSq = dx * dx + dz * dz;
+    if (dSq <= lm.radius * lm.radius && dSq < bestDistSq) {
+      bestDistSq = dSq;
+      best = lm;
+    }
+  }
+  return best;
+}

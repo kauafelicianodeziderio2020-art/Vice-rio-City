@@ -1,0 +1,6 @@
+{
+  "name": "City Stories: Vice Rio",
+  "description": "City Stories: Vice Rio City — Fase 2: introdução cinematográfica, câmera estilo GTA, 6 bairros cariocas conectados, pedestres com rotina e trânsito urbano.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

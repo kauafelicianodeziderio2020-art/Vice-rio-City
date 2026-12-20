@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "Se usar estes modelos, cite o repositório assim (opcional: os modelos estão em domínio público)."
+title: "Low Poly Characters: 55 rigged and animated low poly 3D people in glTF/GLB"
+type: dataset
+authors:
+  - given-names: Kayque
+    family-names: Rotondo
+    alias: kayquer
+repository-code: "https://github.com/kayquer/low-poly-characters-rigged-animated"
+url: "https://github.com/kayquer/low-poly-characters-rigged-animated"
+license: CC0-1.0
+abstract: "55 rigged low poly 3D characters with a retro 32-bit look (story characters, rally co-drivers and drivers, and crowd variations), in binary glTF 2.0 (.glb), each with one continuous skinned mesh, the same 19-bone humanoid skeleton, a 256x512 px texture and 10 looping animations, with previews and a JSON catalog. Public domain (CC0)."
+keywords:
+  - low poly
+  - characters
+  - 3d people
+  - rigged
+  - animated
+  - skinned mesh
+  - humanoid skeleton
+  - npc
+  - crowd
+  - rally
+  - 3d models
+  - gltf
+  - glb
+  - game assets
+  - retro
+  - 32-bit
+  - cc0

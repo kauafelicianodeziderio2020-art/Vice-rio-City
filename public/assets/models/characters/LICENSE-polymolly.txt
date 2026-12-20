@@ -1,0 +1,13 @@
+Poly Molly — Detective (Basic Animations GLB)
+Source: https://polymolly.dev/characters/detective
+Local file: public/assets/models/characters/polymolly/detective.glb
+
+License: Poly Molly Free License
+- Free for personal and commercial projects (including games and interactive apps).
+- Modification, recoloring, and bundling inside compiled/distributed projects are permitted.
+- Attribution is appreciated but not required.
+- Do not redistribute or resell the raw 3D model file standalone as a stock asset.
+
+Included animation set: Basic (25 clips) — the 44-clip "All animations" bundle requires
+a free Poly Molly account login, so this offline repository bundles the publicly
+downloadable Basic GLB package directly.
